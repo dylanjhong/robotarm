@@ -1,0 +1,9 @@
+mujoco
+gymnasium
+stable-baselines3
+wandb
+pytest
+numpy
+pyyaml
+# hardware (uncomment once servos arrive)
+# feetech-servo-sdk

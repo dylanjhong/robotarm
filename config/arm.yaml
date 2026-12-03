@@ -1,0 +1,86 @@
+# Robot arm spec, from Robotic_Arm_Software_RL_Handoff_Guide.pdf, section 3.
+# Values marked "pending" will be replaced once CAD/Phase 7 measurements land.
+
+units: { length: meters, angle: radians, mass: kg }
+
+frame:
+  origin: "base vertical rotation axis, on table surface"
+  up: z
+  forward: y   # +y into the work area
+  right: x     # +x to the arm's right
+
+lengths:
+  L0: 0.07   # table to shoulder (J2) axis — pending CAD measurement (was 0.05 in Phase 1)
+  L1: 0.22   # shoulder to elbow axis — final
+  L2: 0.22   # elbow to wrist-pitch axis — final
+  L3: 0.14   # wrist-pitch axis to gripper tip — final
+
+joints:
+  J1:
+    name: base_yaw
+    axis: vertical_z
+    servo: STS3215-C018
+    limits_deg: [-100, 100]
+    max_speed_deg_s: 150
+    max_accel_rad_s2: 6.5
+  J2:
+    name: shoulder_pitch
+    axis: horizontal
+    servo: STS3250
+    limits_deg: [-50, 130]
+    has_counterbalance_spring: true
+  J3:
+    name: elbow_pitch
+    axis: horizontal
+    servo: STS3215-C018
+    limits_deg: [-160, 20]   # corrected Oct 2026; older Phase 1 docs say [-20, 160] — wrong
+  J4:
+    name: wrist_pitch
+    axis: horizontal
+    servo: STS3215-C018
+    limits_deg: [-120, 120]
+  J5:
+    name: wrist_roll
+    axis: along_forearm
+    servo: STS3215-C018
+    limits_deg: [-180, 180]
+    continuous: false   # hard limit, never continuous — cable wind-up
+  J6:
+    name: gripper
+    servo: STS3215-C018
+    limits_deg: null   # pending Phase 5 gripper design; use 0-1 open/closed for now
+
+masses:
+  upper_arm: { mass_kg: 0.145, box_cm: [22, 4, 3], status: pending_CAD }
+  forearm:   { mass_kg: 0.111, box_cm: [22, 3.5, 2.5], status: pending_CAD }
+  wrist_gripper_frame: { mass_kg: 0.036, box_cm: [8, 3, 2.5], status: pending_CAD }
+  servo_sts3215: { mass_kg: 0.055, box_mm: [45.2, 24.7, 35] }
+  servo_sts3250: { mass_kg: 0.0745, box_mm: [45.2, 24.7, 35] }
+  whole_arm_estimate_kg: 1.2
+  max_payload_kg: 0.150
+
+servo_stall_torque_nm:
+  STS3215: 2.94   # 30 kg*cm
+  STS3250: 4.9    # 50 kg*cm, J2 only
+
+shoulder_spring:
+  K_nm: 1.08   # ~11 kg*cm; applied as tau = K * cos(theta2), lifts the arm
+
+workspace:
+  task_box_cm:
+    x: [-20, 20]
+    y: [0, 40]
+    z: [0, 30]
+  min_clearance_above_table_cm: 2   # elbow and wrist axes must stay this far above table
+
+control_loop_hz: 25   # placeholder; measure real loop rate on hardware in Phase 7 (range 20-30 Hz)
+
+fk_check_poses:
+  # theta1, theta2, theta3, theta4 (deg) -> tip x, y, (z - L0) in cm
+  - { name: zero,               theta: [0, 0, 0, 0],         tip: [0.0, 58.0, 0.0] }
+  - { name: shoulder_up,        theta: [0, 90, 0, 0],        tip: [0.0, 0.0, 58.0] }
+  - { name: yaw_90,             theta: [90, 0, 0, 0],        tip: [58.0, 0.0, 0.0] }
+  - { name: elbow_up_reach,     theta: [0, 94.7, -102.3, -82.4], tip: [0.0, 20.0, 5.0] }
+  - { name: elbow_fully_folded, theta: [0, 90, -160, 0],     tip: [0.0, 12.3, -11.8] }
+  - { name: wrist_at_limit,     theta: [0, 0, 0, -120],      tip: [0.0, 37.0, -12.1] }
+  - { name: mixed,              theta: [45, 60, -90, -30],   tip: [26.2, 26.2, -4.1] }
